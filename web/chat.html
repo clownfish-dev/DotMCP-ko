@@ -1,0 +1,2485 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DotMCP</title>
+<link rel="icon" href="/favicon.ico" type="image/svg+xml" />
+<style>
+  :root {
+    --bg: #ffffff;
+    --sidebar-bg: #f8f8f9;
+    --surface: #f7f7f8;
+    --surface-hover: #efefef;
+    --card-bg: #ffffff;
+    --card-hover: #fafafa;
+    --item-hover: #efefef;
+    --item-active: #e6e6e8;
+    --text: #111827;
+    --text-secondary: #4b5563;
+    --text-muted: #6b7280;
+    --user-bubble: #f3f4f6;
+    --code-inline: #f3f4f6;
+    --code-bg: #f8f9fa;
+    --divider: #e5e7eb;
+    --divider-strong: #d1d5db;
+    --composer-bg: #ffffff;
+    --composer-border: rgba(17, 24, 39, 0.14);
+    --composer-shadow: 0 2px 14px rgba(0, 0, 0, 0.05);
+    --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    --card-shadow-hover: 0 6px 18px rgba(0, 0, 0, 0.06);
+    --drawer-shadow: -8px 0 32px rgba(0, 0, 0, 0.08);
+    --accent: #10a37f;
+    --accent-soft: rgba(16, 163, 127, 0.1);
+    --warn: #b45309;
+    --warn-bg: #fffbeb;
+    --warn-border: #f59e0b;
+    --danger: #b91c1c;
+    --danger-bg: #fef2f2;
+    --avatar-dot: #111827;
+    --avatar-astra: #1d4ed8;
+    --avatar-sol: #0f766e;
+    --avatar-terra: #4b5563;
+    --scrim: rgba(0, 0, 0, 0.36);
+
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    --text-heading: 18px;
+    --text-body: 15px;
+    --text-sm: 13px;
+    --text-xs: 12px;
+  }
+
+  [data-theme="dark"] {
+    --bg: #1b1b1d;
+    --sidebar-bg: #141416;
+    --surface: #232326;
+    --surface-hover: #2c2c30;
+    --card-bg: #202023;
+    --card-hover: #26262a;
+    --item-hover: #222225;
+    --item-active: #2b2b2f;
+    --text: #ececef;
+    --text-secondary: #b4b4bc;
+    --text-muted: #8e8e98;
+    --user-bubble: #2b2b2f;
+    --code-inline: #2c2c30;
+    --code-bg: #141416;
+    --divider: rgba(255, 255, 255, 0.09);
+    --divider-strong: rgba(255, 255, 255, 0.18);
+    --composer-bg: #26262a;
+    --composer-border: rgba(255, 255, 255, 0.12);
+    --composer-shadow: 0 4px 20px rgba(0, 0, 0, 0.36);
+    --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    --card-shadow-hover: 0 8px 22px rgba(0, 0, 0, 0.35);
+    --drawer-shadow: -12px 0 36px rgba(0, 0, 0, 0.45);
+    --accent: #10a37f;
+    --accent-soft: rgba(16, 163, 127, 0.16);
+    --warn: #fbbf24;
+    --warn-bg: rgba(245, 158, 11, 0.1);
+    --warn-border: rgba(245, 158, 11, 0.55);
+    --danger: #f87171;
+    --danger-bg: rgba(248, 113, 113, 0.1);
+    --avatar-dot: #ececef;
+    --avatar-astra: #3b82f6;
+    --avatar-sol: #14b8a6;
+    --avatar-terra: #6b7280;
+    --scrim: rgba(0, 0, 0, 0.6);
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: 1.72;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    display: flex;
+    height: 100dvh;
+    width: 100%;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* ---------------- Left Sidebar ---------------- */
+
+  .sidebar {
+    width: 256px;
+    flex-shrink: 0;
+    background: var(--sidebar-bg);
+    border-right: 1px solid var(--divider);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    transition: width 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .sidebar.collapsed {
+    width: 0;
+    border-right: none;
+    overflow: hidden;
+    opacity: 0;
+  }
+  .sidebar-scrim, .drawer-scrim {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: var(--scrim);
+    z-index: 35;
+  }
+  .sidebar-scrim.open { display: block; }
+  .drawer-scrim { z-index: 45; }
+  .drawer-scrim.open { display: block; }
+
+  .sidebar-top {
+    height: 52px;
+    padding: 0 12px 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .brand {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  .sidebar-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 8px 16px;
+  }
+  .sec-label {
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--text-muted);
+    padding: 12px 10px 4px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 38px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.4;
+    margin-bottom: 2px;
+    border: none;
+    background: transparent;
+    width: 100%;
+    text-align: left;
+    font-family: inherit;
+    transition: background-color 140ms ease;
+  }
+  .nav-item:hover { background: var(--item-hover); }
+  .nav-item.selected { background: var(--item-active); font-weight: 500; }
+  .nav-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+    min-width: 0;
+  }
+  .nav-state {
+    flex-shrink: 0;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .nav-state.is-running { color: var(--accent); }
+  .nav-state.is-warn { color: var(--warn); font-weight: 500; }
+
+  .sidebar-foot {
+    padding: 10px 14px;
+    border-top: 1px solid var(--divider);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+  }
+  .conn-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: var(--text-sm);
+    padding: 4px 6px;
+    margin-left: -6px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .conn-btn:hover { background: var(--item-hover); color: var(--text); }
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+  .status-dot.offline { background: var(--text-muted); opacity: 0.5; }
+
+  /* ---------------- Shared Controls ---------------- */
+
+  .icon-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .icon-btn:hover { background: var(--item-hover); color: var(--text); }
+  .icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .icon-btn svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .text-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .text-btn:hover { background: var(--item-hover); color: var(--text); }
+  .text-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .text-btn.danger { color: var(--danger); }
+
+  /* ---------------- Workspace Split (Main Thread + Subagent Drawer) ---------------- */
+
+  .workspace {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .topbar {
+    height: 52px;
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+    border-bottom: 1px solid transparent;
+    transition: border-color 160ms ease;
+  }
+  .topbar.scrolled { border-bottom-color: var(--divider); }
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+  }
+  .topbar-title {
+    font-size: var(--text-body);
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    letter-spacing: -0.01em;
+  }
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  /* ---------------- Layer 1: Main Orchestrator Stream ---------------- */
+
+  .chat-scroll {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 20px 24px 36px;
+  }
+
+  .chat-col {
+    width: 100%;
+    max-width: 780px;
+    min-width: 0;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .msg-user {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+  .msg-user-label {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    padding: 0 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .user-bubble {
+    background: var(--user-bubble);
+    color: var(--text);
+    border-radius: 20px;
+    padding: 12px 18px;
+    max-width: min(84%, 100%);
+    min-width: 0;
+    font-size: var(--text-body);
+    line-height: 1.66;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  .user-bubble p { margin: 0 0 6px; }
+  .user-bubble p:last-child { margin-bottom: 0; }
+  .user-subline {
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+  }
+  .user-bubble code {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    background: rgba(0, 0, 0, 0.06);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  [data-theme="dark"] .user-bubble code { background: rgba(255, 255, 255, 0.09); }
+
+  /* Parallel Subagents Branch Container */
+  .swarm-branch {
+    position: relative;
+    padding-left: 18px;
+    border-left: 2px solid var(--divider);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .swarm-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+  }
+  .swarm-head-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .swarm-head-hint {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+
+  .swarm-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .swarm-grid.cols-1 { grid-template-columns: minmax(0, 1fr); }
+  .swarm-grid.cols-3 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+
+  /* When right drawer is open on medium desktop, keep cards cleanly readable */
+  .workspace.drawer-open .swarm-grid {
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  }
+
+  .agent-card {
+    appearance: none;
+    text-align: left;
+    font-family: inherit;
+    width: 100%;
+    background: var(--card-bg);
+    border: 1px solid var(--divider);
+    border-radius: 14px;
+    padding: 14px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    cursor: pointer;
+    box-shadow: var(--card-shadow);
+    transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+    position: relative;
+    min-width: 0;
+  }
+  .agent-card:hover {
+    background: var(--card-hover);
+    border-color: var(--divider-strong);
+    box-shadow: var(--card-shadow-hover);
+    transform: translateY(-1px);
+  }
+  .agent-card.is-selected {
+    border-color: var(--text);
+    box-shadow: 0 0 0 1px var(--text), var(--card-shadow-hover);
+  }
+  .agent-card.is-needs-input {
+    border-color: var(--warn-border);
+    background: var(--warn-bg);
+  }
+  .agent-card.is-needs-input.is-selected {
+    box-shadow: 0 0 0 1px var(--warn-border), var(--card-shadow-hover);
+  }
+
+  .card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+  }
+  .card-identity {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    flex: 1;
+  }
+  .card-title-wrap {
+    min-width: 0;
+    flex: 1;
+  }
+  .card-role {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .card-spec {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    line-height: 1.35;
+    margin-top: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .card-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--text-muted);
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .card-status.is-running { color: var(--accent); }
+  .card-status.is-warn { color: var(--warn); }
+  .card-status.is-fail { color: var(--danger); }
+
+  .card-preview {
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+    line-height: 1.55;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 22px;
+    overflow-wrap: anywhere;
+  }
+  .card-preview.is-muted { color: var(--text-muted); }
+  .card-preview.is-ask { color: var(--text); font-weight: 500; }
+
+  .card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 6px;
+    border-top: 1px solid var(--divider);
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .card-open-cue {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    color: var(--text-secondary);
+    font-weight: 500;
+  }
+  .agent-card.is-selected .card-open-cue { color: var(--text); }
+
+  .swarm-error-banner {
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: var(--danger-bg);
+    color: var(--danger);
+    font-size: var(--text-sm);
+  }
+
+  /* ---------------- Layer 2: Right Subagent Thread Drawer ---------------- */
+
+  .sub-drawer {
+    width: 0;
+    flex-shrink: 0;
+    background: var(--bg);
+    border-left: 1px solid transparent;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: width 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 20;
+  }
+  .sub-drawer.open {
+    width: clamp(440px, 48vw, 660px);
+    border-left-color: var(--divider);
+    box-shadow: var(--drawer-shadow);
+  }
+
+  .drawer-head {
+    padding: 10px 14px 10px 18px;
+    border-bottom: 1px solid var(--divider);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+    background: var(--bg);
+  }
+  .drawer-head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+  }
+  .drawer-title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+  }
+  .drawer-role {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .drawer-meta {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .drawer-actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+
+  /* Sibling Subagent Tabs inside Drawer */
+  .drawer-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .drawer-tabs::-webkit-scrollbar { display: none; }
+  .drawer-tab {
+    appearance: none;
+    border: 1px solid var(--divider);
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: var(--text-xs);
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+  .drawer-tab:hover { background: var(--surface); color: var(--text); }
+  .drawer-tab.active {
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--bg);
+  }
+  .drawer-tab.active .st-icon,
+  .drawer-tab.active .breathe-dot { opacity: 0.95; }
+
+  .drawer-scroll {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 18px 20px 28px;
+  }
+  .drawer-thread {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  /* Subagent Prompt Block inside Drawer */
+  .prompt-disclosure {
+    align-self: flex-end;
+    max-width: 92%;
+    min-width: 0;
+    background: var(--user-bubble);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .prompt-disclosure > summary {
+    padding: 10px 15px;
+    cursor: pointer;
+    list-style: none;
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    user-select: none;
+  }
+  .prompt-disclosure > summary::-webkit-details-marker { display: none; }
+  .prompt-disclosure > summary:hover { color: var(--text); }
+  .prompt-disclosure-body {
+    padding: 0 15px 13px;
+    font-size: 14px;
+    color: var(--text);
+    line-height: 1.65;
+    border-top: 1px solid var(--divider);
+    padding-top: 10px;
+    max-height: 360px;
+    overflow-y: auto;
+  }
+
+  /* Lightweight per-subagent activity log inside drawer */
+  .activity-disclosure {
+    width: 100%;
+    padding-left: 40px;
+    margin-top: -6px;
+  }
+  .activity-disclosure > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 8px 4px 0;
+    cursor: pointer;
+    list-style: none;
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+    user-select: none;
+  }
+  .activity-disclosure > summary::-webkit-details-marker { display: none; }
+  .activity-disclosure > summary:hover { color: var(--text); }
+  .chev-icon {
+    width: 14px;
+    height: 14px;
+    color: var(--text-muted);
+    transition: transform 150ms ease;
+    flex-shrink: 0;
+  }
+  details[open] > summary .chev-icon { transform: rotate(90deg); }
+
+  .activity-list {
+    margin: 6px 0 0;
+    padding: 4px 0 4px 12px;
+    border-left: 2px solid var(--divider);
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: var(--text-sm);
+  }
+  .activity-item {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    line-height: 1.5;
+  }
+  .activity-time {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+  .activity-text {
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+  }
+
+  .drawer-composer {
+    flex-shrink: 0;
+    padding: 10px 16px 14px;
+    border-top: 1px solid var(--divider);
+    background: var(--bg);
+  }
+
+  /* ---------------- Status Icons & Avatars ---------------- */
+
+  .st-icon {
+    width: 14px;
+    height: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .st-icon svg {
+    width: 14px;
+    height: 14px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .st-done { color: var(--accent); }
+  .st-warn { color: var(--warn); }
+  .st-fail { color: var(--danger); }
+  .st-queued { color: var(--text-muted); }
+
+  .breathe-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+    animation: breathe 1.6s infinite ease-in-out;
+  }
+  .breathe-dot.is-warn { background: var(--warn); }
+  @keyframes breathe {
+    0%, 100% { opacity: 0.95; transform: scale(1); }
+    50% { opacity: 0.28; transform: scale(0.72); }
+  }
+
+  .ai-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--avatar-dot);
+    color: #ffffff;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    user-select: none;
+  }
+  [data-theme="dark"] .ai-avatar.kind-dot { color: #141416; }
+  .ai-avatar.kind-astra { background: var(--avatar-astra); color: #ffffff; }
+  .ai-avatar.kind-sol { background: var(--avatar-sol); color: #ffffff; }
+  .ai-avatar.kind-terra { background: var(--avatar-terra); color: #ffffff; }
+
+  /* ---------------- Assistant Message Turn ---------------- */
+
+  .msg-ai {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+  }
+  .ai-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .ai-header {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    line-height: 1.4;
+  }
+  .ai-name {
+    font-size: var(--text-body);
+    font-weight: 600;
+    color: var(--text);
+  }
+  .ai-meta {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .ai-warn {
+    font-size: var(--text-xs);
+    color: var(--warn);
+    font-weight: 500;
+  }
+  .ai-fail {
+    font-size: var(--text-xs);
+    color: var(--danger);
+    font-weight: 500;
+  }
+
+  .ask-callout {
+    margin-top: 2px;
+    padding: 12px 15px;
+    background: var(--warn-bg);
+    border-left: 3px solid var(--warn-border);
+    border-radius: 0 10px 10px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .ask-text {
+    font-size: var(--text-body);
+    color: var(--text);
+    line-height: 1.65;
+  }
+  .option-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .option-btn {
+    appearance: none;
+    border: 1px solid var(--divider);
+    background: var(--bg);
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease;
+  }
+  .option-btn:hover { background: var(--surface-hover); border-color: var(--text); }
+
+  .artifact-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-top: 4px;
+  }
+  .artifact-link {
+    appearance: none;
+    border: 1px solid var(--divider);
+    background: var(--bg);
+    color: var(--text);
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: var(--text-xs);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    transition: background-color 140ms ease, border-color 140ms ease;
+  }
+  .artifact-link:hover { background: var(--surface); border-color: var(--text-muted); }
+  .artifact-size { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+  /* ---------------- Markdown Prose ---------------- */
+
+  .prose {
+    width: 100%;
+    min-width: 0;
+    color: var(--text);
+    font-size: var(--text-body);
+    line-height: 1.75;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  .prose p { margin: 0 0 11px; }
+  .prose p:last-child { margin-bottom: 0; }
+  .prose h1, .prose h2, .prose h3 {
+    font-weight: 600;
+    line-height: 1.4;
+    margin: 18px 0 8px;
+    color: var(--text);
+  }
+  .prose h1:first-child, .prose h2:first-child, .prose h3:first-child { margin-top: 0; }
+  .prose h1 { font-size: var(--text-heading); letter-spacing: -0.02em; }
+  .prose h2, .prose h3 { font-size: var(--text-body); }
+  .prose ul, .prose ol { margin: 6px 0 11px; padding-left: 22px; }
+  .prose li { margin-bottom: 5px; }
+  .prose code {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    background: var(--code-inline);
+    padding: 2px 5px;
+    border-radius: 5px;
+    overflow-wrap: anywhere;
+  }
+  .prose pre, .user-bubble pre {
+    width: 100%;
+    max-width: 100%;
+    max-height: 440px;
+    margin: 10px 0 12px;
+    padding: 13px 15px;
+    background: var(--code-bg);
+    border: 1px solid var(--divider);
+    border-radius: 10px;
+    overflow: auto;
+    font-size: var(--text-sm);
+    line-height: 1.55;
+  }
+  .prose pre code, .user-bubble pre code {
+    background: transparent;
+    padding: 0;
+    white-space: pre;
+    display: block;
+  }
+  .prose hr { border: none; border-top: 1px solid var(--divider); margin: 16px 0; }
+  .table-wrap { width: 100%; max-width: 100%; overflow-x: auto; margin: 10px 0 14px; }
+  .prose table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+  .prose th, .prose td {
+    text-align: left;
+    padding: 8px 12px 8px 0;
+    border-bottom: 1px solid var(--divider);
+    vertical-align: top;
+  }
+  .prose th { font-weight: 600; color: var(--text); white-space: nowrap; }
+  .prose a { color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
+  .prose a:hover { color: var(--accent); }
+
+  .collapsible-body { width: 100%; min-width: 0; position: relative; }
+  .collapsible-body.is-collapsed { max-height: 300px; overflow: hidden; }
+  .collapsible-body.is-collapsed::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 76px;
+    pointer-events: none;
+    background: linear-gradient(to bottom, transparent, var(--bg) 88%);
+  }
+  .msg-user .collapsible-body.is-collapsed::after {
+    background: linear-gradient(to bottom, transparent, var(--user-bubble) 88%);
+  }
+
+  .msg-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    margin-top: 2px;
+  }
+  .msg-actions .icon-btn { width: 30px; height: 30px; color: var(--text-muted); margin-left: -6px; }
+  .msg-actions .icon-btn svg { width: 15px; height: 15px; }
+
+  .thinking-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-left: 40px;
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------------- Composers ---------------- */
+
+  .composer-dock {
+    flex-shrink: 0;
+    padding: 8px 24px 14px;
+    background: var(--bg);
+  }
+  .composer-inner {
+    width: 100%;
+    max-width: 780px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .composer-box {
+    background: var(--composer-bg);
+    border: 1px solid var(--composer-border);
+    border-radius: 20px;
+    box-shadow: var(--composer-shadow);
+    padding: 10px 12px 10px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: border-color 160ms ease;
+  }
+  .composer-box:focus-within { border-color: var(--text-muted); }
+  .composer-box textarea {
+    width: 100%;
+    border: 0;
+    outline: none;
+    resize: none;
+    background: transparent;
+    color: var(--text);
+    font-family: inherit;
+    font-size: var(--text-body);
+    line-height: 1.5;
+    min-height: 24px;
+    max-height: 140px;
+    padding: 2px 0;
+  }
+  .composer-box textarea::placeholder { color: var(--text-muted); }
+
+  .composer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .composer-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+  }
+  .composer-select {
+    appearance: auto;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--divider);
+    border-radius: 8px;
+    height: 30px;
+    padding: 0 8px;
+    font-family: inherit;
+    font-size: var(--text-sm);
+    max-width: 210px;
+    cursor: pointer;
+  }
+  .composer-feedback {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .composer-feedback.is-error { color: var(--danger); }
+
+  .composer-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .send-circle {
+    appearance: none;
+    border: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--text);
+    color: var(--bg);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: opacity 140ms ease;
+  }
+  .send-circle:hover { opacity: 0.85; }
+  .send-circle:disabled { opacity: 0.35; cursor: not-allowed; }
+  .send-circle svg {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .composer-caption {
+    text-align: center;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------------- Empty State & Modal ---------------- */
+
+  .empty-state {
+    height: 55vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    gap: 8px;
+    text-align: center;
+    padding: 0 16px;
+  }
+  .empty-state-title {
+    font-size: var(--text-heading);
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: var(--scrim);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 70;
+    padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: min(800px, 100%);
+    max-height: 84vh;
+    background: var(--bg);
+    border: 1px solid var(--divider);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
+  }
+  .modal-head {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--divider);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: var(--text-body);
+    font-weight: 600;
+  }
+  .modal-body {
+    padding: 16px 18px;
+    overflow-y: auto;
+    flex: 1;
+    background: var(--sidebar-bg);
+  }
+  .modal-body pre {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    line-height: 1.6;
+    color: var(--text);
+  }
+
+  /* ---------------- Responsive Breakpoints ---------------- */
+
+  @media (max-width: 1040px) {
+    .sub-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(560px, 92vw);
+      max-width: 100vw;
+      transform: translateX(100%);
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 50;
+      border-left: 1px solid var(--divider);
+    }
+    .sub-drawer.open {
+      width: min(560px, 92vw);
+      transform: translateX(0);
+    }
+  }
+
+  @media (max-width: 760px) {
+    .sidebar {
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      z-index: 40;
+      width: min(280px, 84vw);
+      transform: translateX(0);
+    }
+    .sidebar.collapsed {
+      width: min(280px, 84vw);
+      transform: translateX(-100%);
+      opacity: 1;
+    }
+    .sub-drawer,
+    .sub-drawer.open {
+      width: 100vw;
+      border-left: none;
+    }
+    .topbar { padding: 0 12px; }
+    .chat-scroll { padding: 14px 14px 28px; }
+    .user-bubble { max-width: 92%; }
+    .swarm-branch { padding-left: 12px; }
+    .swarm-grid { grid-template-columns: minmax(0, 1fr); }
+    .composer-dock { padding: 8px 12px 12px; }
+    .activity-disclosure { padding-left: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="sidebarScrim" class="sidebar-scrim"></div>
+  <div id="drawerScrim" class="drawer-scrim"></div>
+
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-top">
+      <div class="brand">DotMCP</div>
+      <button id="collapseBtn" class="icon-btn" title="옆 칸 접기" aria-label="옆 칸 접기">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+      </button>
+    </div>
+    <div id="threadList" class="sidebar-scroll"></div>
+    <div class="sidebar-foot">
+      <button id="subStatusBtn" class="conn-btn" type="button" title="연결 상태와 디버그 기록 보기">
+        <span id="subDot" class="status-dot offline"></span>
+        <span id="subText">Dot 연결 안 됨</span>
+      </button>
+      <span id="sseState">연결 중</span>
+    </div>
+  </aside>
+
+  <div id="workspace" class="workspace">
+    <main class="main">
+      <header id="topbar" class="topbar">
+        <div class="topbar-left">
+          <button id="expandBtn" class="icon-btn" title="옆 칸 펼치기" aria-label="옆 칸 펼치기" hidden>
+            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+          </button>
+          <div id="chatTitle" class="topbar-title">DotMCP</div>
+        </div>
+        <div class="topbar-right">
+          <button id="mdBtn" class="text-btn" type="button">내보내기</button>
+          <button id="themeBtn" class="icon-btn" type="button" title="밝은/어두운 화면 바꾸기" aria-label="밝은/어두운 화면 바꾸기">
+            <svg id="themeIcon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div id="chatScroll" class="chat-scroll">
+        <div id="chatCol" class="chat-col">
+          <div class="empty-state">
+            <div class="empty-state-title">연결하는 중</div>
+            <div>연결되면 최근 대화와 하위 에이전트 작업을 자동으로 불러와요</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="composer-dock">
+        <div class="composer-inner">
+          <form id="composerForm" class="composer-box">
+            <textarea id="composerInput" rows="1" aria-label="Dot에게 메시지나 지시 보내기" placeholder="Dot에게 메시지 쓰기, Enter로 보내기…"></textarea>
+            <div class="composer-bar">
+              <div class="composer-left">
+                <select id="agentTarget" class="composer-select" aria-label="대상 하위 에이전트" hidden></select>
+                <span id="composerNote" class="composer-feedback" role="status"></span>
+              </div>
+              <div class="composer-right">
+                <button id="cancelBtn" class="text-btn danger" type="button" hidden>작업 취소</button>
+                <button id="forceCancelBtn" class="text-btn danger" type="button" hidden>강제 종료</button>
+                <button id="sendBtn" class="send-circle" type="submit" title="보내기" aria-label="보내기">
+                  <svg viewBox="0 0 24 24"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+                </button>
+              </div>
+            </div>
+          </form>
+          <div id="composerCaption" class="composer-caption">연결하는 중</div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Layer 2: Dedicated Subagent Thread Drawer -->
+    <aside id="subDrawer" class="sub-drawer" aria-label="하위 에이전트 개별 대화">
+      <div class="drawer-head">
+        <div class="drawer-head-row">
+          <div class="drawer-title-group">
+            <div id="drawerAvatar" class="ai-avatar kind-dot">D</div>
+            <div style="min-width:0;flex:1;">
+              <div id="drawerRole" class="drawer-role">하위 에이전트</div>
+              <div id="drawerMeta" class="drawer-meta"></div>
+            </div>
+          </div>
+          <div class="drawer-actions">
+            <button id="drawerCopyBtn" class="icon-btn" type="button" title="전체 답 복사" aria-label="전체 답 복사">
+              <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            </button>
+            <button id="drawerCloseBtn" class="icon-btn" type="button" title="하위 에이전트 칸 닫기 (Esc)" aria-label="하위 에이전트 칸 닫기">
+              <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+        </div>
+        <div id="drawerTabs" class="drawer-tabs"></div>
+      </div>
+
+      <div id="drawerScroll" class="drawer-scroll">
+        <div id="drawerThread" class="drawer-thread"></div>
+      </div>
+
+      <div id="drawerComposer" class="drawer-composer" hidden>
+        <form id="drawerForm" class="composer-box">
+          <textarea id="drawerInput" rows="1" aria-label="지금 하위 에이전트에게 지시나 답 보내기" placeholder="이 하위 에이전트에게 보충 지시 쓰기, Enter로 보내기…"></textarea>
+          <div class="composer-bar">
+            <div class="composer-left">
+              <span id="drawerNote" class="composer-feedback" role="status"></span>
+            </div>
+            <div class="composer-right">
+              <button id="drawerCancelBtn" class="text-btn danger" type="button">취소</button>
+              <button id="drawerForceBtn" class="text-btn danger" type="button" hidden>강제 종료</button>
+              <button id="drawerSendBtn" class="send-circle" type="submit" title="보내기" aria-label="보내기">
+                <svg viewBox="0 0 24 24"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="modalBackdrop" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <span id="modalTitle">자세히</span>
+      <div style="display:flex;gap:4px;">
+        <button id="copyModalBtn" class="text-btn" type="button">복사</button>
+        <button id="closeModalBtn" class="text-btn" type="button">닫기</button>
+      </div>
+    </div>
+    <div class="modal-body"><pre id="modalContent"></pre></div>
+  </div>
+</div>
+
+<script>
+const LONG_THRESHOLD = 2200;
+const params = new URLSearchParams(location.search);
+let state = { threads: [], active_subscriptions: 0, subscriptions: [], trace: [] };
+let selectedId = params.get("run");
+let selectedAgentId = params.get("agent") || null;
+let modalText = "";
+const collapsePrefs = new Map();
+const disclosureState = new Map();
+const runDetails = new Map();
+let pendingDetail = "";
+
+const ENV_LABELS = {
+  cloud_computer: "클라우드 PC",
+  local_mac: "로컬 Mac",
+  local_windows: "로컬 Windows",
+  web_browser: "웹 브라우저",
+  computer_and_web: "클라우드 PC+인터넷",
+  reasoning: "순수 추론",
+  auto: "자동",
+};
+
+const STATUS_LABELS = {
+  queued: "대기 중",
+  running: "실행 중",
+  needs_input: "답변 대기",
+  completed: "완료",
+  partial: "일부 완료",
+  failed: "실패",
+  cancelled: "취소됨",
+};
+
+const ICONS = {
+  check: '<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>',
+  x: '<svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+  ask: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+  circle: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg>',
+  chev: '<svg class="chev-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>',
+  copy: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+};
+
+const el = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+function isMobile() { return window.innerWidth <= 760; }
+function isOverlayDrawer() { return window.innerWidth <= 1040; }
+
+function syncUrl() {
+  const url = new URL(location.href);
+  if (selectedId) url.searchParams.set("run", selectedId);
+  else url.searchParams.delete("run");
+  if (selectedAgentId) url.searchParams.set("agent", selectedAgentId);
+  else url.searchParams.delete("agent");
+  history.replaceState(null, "", url);
+}
+
+function fmtElapsed(sec) {
+  sec = Math.max(0, Math.floor(sec || 0));
+  if (sec < 60) return `${sec}s`;
+  const m = Math.floor(sec / 60), s = sec % 60;
+  if (m < 60) return `${m}m ${String(s).padStart(2, "0")}s`;
+  return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`;
+}
+function fmtBytes(n) {
+  if (n == null) return "";
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+}
+function fmtChars(n) { return n >= 1000 ? `${(n / 1000).toFixed(1)}k자` : `${n}자`; }
+function fmtClock(ts) { return ts ? new Date(ts * 1000).toLocaleTimeString("zh-CN", { hour12: false }) : ""; }
+
+function prettyEnv(raw) {
+  if (!raw) return "";
+  if (ENV_LABELS[raw]) return ENV_LABELS[raw];
+  if (raw.includes("순수 사고") || raw.includes("순수 추론")) return "순수 추론";
+  if (/^(?:로컬\s*|local[ _-]+)?win(?:dows)?(?:\s*(?:10|11))?(?:\s*pc)?$/i.test(raw.trim())) return "로컬 Windows";
+  if (raw.includes("로컬") && raw.toLowerCase().includes("mac")) return "로컬 Mac";
+  if (raw.includes("클라우드") && (raw.includes("브라우저") || raw.includes("인터넷"))) return "클라우드 PC+인터넷";
+  if (raw.includes("클라우드")) return "클라우드 PC";
+  if (raw.includes("브라우저") || raw.includes("인터넷")) return "웹 브라우저";
+  return raw;
+}
+function prettyModel(raw) {
+  if (!raw) return "";
+  const name = raw.trim();
+  const match = /^(?:gpt[- ]?)?(\d+(?:\.\d+)*)[- ]+(astra|sol|terra)$/i.exec(name);
+  if (!match) return name;
+  const family = match[2][0].toUpperCase() + match[2].slice(1).toLowerCase();
+  return `GPT-${match[1]} ${family}`;
+}
+function avatarForModel(model) {
+  const low = (model || "").toLowerCase();
+  if (low.includes("astra")) return { cls: "kind-astra", text: "A" };
+  if (low.includes("sol")) return { cls: "kind-sol", text: "S" };
+  if (low.includes("terra")) return { cls: "kind-terra", text: "T" };
+  return { cls: "kind-dot", text: "D" };
+}
+function stripMarkdownPreview(md) {
+  return String(md || "")
+    .replace(/```[\s\S]*?```/g, " [코드] ")
+    .replace(/\|/g, " ")
+    .replace(/[#>*_`~-]{1,}/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function renderInline(text) {
+  const pattern = /`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|\*\*([^*]+)\*\*/g;
+  let end = 0, out = "";
+  for (const match of String(text || "").matchAll(pattern)) {
+    out += esc(text.slice(end, match.index));
+    const [, code, label, url, bold] = match;
+    if (code !== undefined) out += `<code>${esc(code)}</code>`;
+    else if (url) out += `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`;
+    else out += `<strong>${esc(bold)}</strong>`;
+    end = match.index + match[0].length;
+  }
+  return out + esc(String(text || "").slice(end));
+}
+function isTableSep(line) { return /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?\s*$/.test(line); }
+function splitRow(line) { return line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim()); }
+
+function renderMarkdown(md) {
+  if (!md) return "<p>(비어 있음)</p>";
+  const lines = String(md).replace(/\r\n/g, "\n").split("\n");
+  const out = [];
+  let inCode = false, codeLines = [], listType = null;
+  const closeList = () => { if (listType) { out.push(listType === "ol" ? "</ol>" : "</ul>"); listType = null; } };
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.trim().startsWith("```")) {
+      closeList();
+      if (!inCode) { inCode = true; codeLines = []; }
+      else { out.push(`<pre><code>${esc(codeLines.join("\n"))}</code></pre>`); inCode = false; }
+      continue;
+    }
+    if (inCode) { codeLines.push(line); continue; }
+    const t = line.trim();
+    if (!t) { closeList(); continue; }
+
+    if (t.includes("|") && i + 1 < lines.length && isTableSep(lines[i + 1])) {
+      closeList();
+      const hs = splitRow(t);
+      let tb = '<div class="table-wrap"><table><thead><tr>' + hs.map((h) => `<th>${renderInline(h)}</th>`).join("") + "</tr></thead><tbody>";
+      i += 2;
+      while (i < lines.length && lines[i].trim().includes("|") && lines[i].trim() !== "") {
+        tb += "<tr>" + splitRow(lines[i]).map((c) => `<td>${renderInline(c)}</td>`).join("") + "</tr>";
+        i++;
+      }
+      i--;
+      out.push(tb + "</tbody></table></div>");
+      continue;
+    }
+    if (/^---+$/.test(t)) { closeList(); out.push("<hr />"); continue; }
+    const hm = t.match(/^(#{1,3})\s+(.*)$/);
+    if (hm) { closeList(); out.push(`<h${hm[1].length}>${renderInline(hm[2])}</h${hm[1].length}>`); continue; }
+    const om = t.match(/^\d+\.\s+(.*)$/);
+    if (om) { if (listType !== "ol") { closeList(); out.push("<ol>"); listType = "ol"; } out.push(`<li>${renderInline(om[1])}</li>`); continue; }
+    const um = t.match(/^[-*•]\s+(.*)$/);
+    if (um) { if (listType !== "ul") { closeList(); out.push("<ul>"); listType = "ul"; } out.push(`<li>${renderInline(um[1])}</li>`); continue; }
+    closeList();
+    out.push(`<p>${renderInline(t)}</p>`);
+  }
+  closeList();
+  if (inCode) out.push(`<pre><code>${esc(codeLines.join("\n"))}</code></pre>`);
+  return out.join("");
+}
+
+function setSidebarCollapsed(collapsed) {
+  el("sidebar").classList.toggle("collapsed", collapsed);
+  el("expandBtn").hidden = !collapsed;
+  el("sidebarScrim").classList.toggle("open", !collapsed && isMobile());
+}
+
+function renderArtifacts(ids, metaMap) {
+  if (!ids || !ids.length) return "";
+  return `<div class="artifact-row">${ids.map((id) => {
+    const m = metaMap && metaMap[id];
+    const label = m ? m.name : id;
+    const size = m && m.size_bytes != null ? `<span class="artifact-size">${esc(fmtBytes(m.size_bytes))}</span>` : "";
+    return `<button type="button" class="artifact-link" data-artifact-id="${esc(id)}" data-artifact-name="${esc(label)}"><span>${esc(label)}</span>${size}</button>`;
+  }).join("")}</div>`;
+}
+
+function statusIconHtml(status) {
+  if (status === "running") return '<span class="breathe-dot"></span>';
+  if (status === "needs_input") return `<span class="st-icon st-warn">${ICONS.ask}</span>`;
+  if (status === "completed" || status === "partial") return `<span class="st-icon st-done">${ICONS.check}</span>`;
+  if (status === "failed" || status === "cancelled") return `<span class="st-icon st-fail">${ICONS.x}</span>`;
+  return `<span class="st-icon st-queued">${ICONS.circle}</span>`;
+}
+
+function humanStepText(ev) {
+  if (ev.kind === "start") return ev.summary && !["Dot 시작 보고됨", "시작됨"].includes(ev.summary) ? `시작됨: ${ev.summary}` : "시작됨";
+  if (ev.kind === "progress") return ev.summary || "중간 소식";
+  if (ev.kind === "artifact_read") return ev.summary || "공유 파일 읽음";
+  if (ev.kind === "artifact_write") return ev.summary || "공유 파일 씀";
+  if (ev.kind === "complete") {
+    const lbl = STATUS_LABELS[ev.status] || "완료";
+    return ev.summary && !["전체 결과 제출됨", "완료"].includes(ev.summary) ? `${lbl}: ${ev.summary}` : lbl;
+  }
+  return ev.summary || "";
+}
+
+function currentThreadAndRun() {
+  const threads = state.threads || [];
+  const t = threads.find((x) => x.id === selectedId) || threads[0] || null;
+  const run = t ? (runDetails.get(t.id) || t.run || null) : null;
+  return { t, run };
+}
+
+function openSubagentDrawer(agentId) {
+  selectedAgentId = agentId;
+  syncUrl();
+  renderChat(false);
+  renderSubDrawer(true);
+}
+
+function closeSubagentDrawer() {
+  if (!selectedAgentId) return;
+  selectedAgentId = null;
+  syncUrl();
+  renderChat(false);
+  renderSubDrawer(false);
+}
+
+/* ---------------- Sidebar Rendering ---------------- */
+
+function renderSidebar() {
+  const subs = state.active_subscriptions || 0;
+  el("subDot").classList.toggle("offline", subs === 0);
+  el("subText").textContent = subs > 0 ? "Dot 연결됨" : "Dot 연결 안 됨";
+
+  const threads = state.threads || [];
+  if (!selectedId && threads.length) selectedId = threads[0].id;
+  if (!threads.length) {
+    el("threadList").innerHTML = `<div class="sec-label">아직 대화가 없어요</div>`;
+    return;
+  }
+
+  const isRunningThread = (t) => t.run ? t.run.active_count > 0 : t.status === "waiting";
+  const active = threads.filter(isRunningThread);
+  const recent = threads.filter((t) => !isRunningThread(t));
+
+  const row = (t) => {
+    let badge = "";
+    if (t.run && t.run.status === "needs_input") {
+      badge = `<span class="nav-state is-warn">답변 대기</span>`;
+    } else if (isRunningThread(t)) {
+      badge = `<span class="nav-state is-running" data-wait-since="${t.waiting_since || t.created_at}"><span class="tick-val">${fmtElapsed(Date.now() / 1000 - (t.waiting_since || t.created_at))}</span></span>`;
+    } else if (t.status === "waiting") {
+      // A plain follow-up after a finished run is not another running agent.
+      badge = '<span class="nav-state">답 대기</span>';
+    } else if (t.run && t.run.agents?.length) {
+      badge = `<span class="nav-state">${t.run.agents.length}개</span>`;
+    }
+    return `<button type="button" class="nav-item ${t.id === selectedId ? "selected" : ""}" data-id="${esc(t.id)}" title="${esc(t.subject)}">
+      <span class="nav-title">${esc(t.subject)}</span>${badge}
+    </button>`;
+  };
+
+  let html = "";
+  if (active.length) html += `<div class="sec-label">진행 중</div>` + active.map(row).join("");
+  if (recent.length) html += `<div class="sec-label">최근</div>` + recent.map(row).join("");
+  el("threadList").innerHTML = html;
+
+  document.querySelectorAll(".nav-item").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const nextId = btn.getAttribute("data-id");
+      if (nextId !== selectedId) {
+        selectedId = nextId;
+        selectedAgentId = null;
+      }
+      syncUrl();
+      el("composerNote").textContent = "";
+      el("composerNote").classList.remove("is-error");
+      if (isMobile()) setSidebarCollapsed(true);
+      renderSidebar();
+      renderChat(true);
+      renderSubDrawer(false);
+      loadSelectedRun();
+    });
+  });
+}
+
+/* ---------------- Layer 1: Main Thread + Parallel Subagent Grid ---------------- */
+
+function buildStructuredMainStream(t, run) {
+  const blocks = [];
+  const metaMap = run.artifact_meta || {};
+  const agents = run.agents || [];
+  const timeline = run.timeline || [];
+  const firstMsg = (t.messages || [])[0];
+  const nowSec = Date.now() / 1000;
+
+  // 1. Parent Orchestrator Message
+  const modeDesc = run.execution_mode === "direct"
+    ? "Dot이 직접 처리"
+    : (agents.length === 1 ? `하위 에이전트 1개 보냄: ${agents[0].role}` : `하위 에이전트 ${agents.length}개 동시에 보냄`);
+  const allInputArts = [...new Set(agents.flatMap((a) => a.input_artifacts || []))];
+
+  blocks.push(`<div class="msg-user">
+    <div class="msg-user-label">지휘 쪽 · ${esc(firstMsg ? firstMsg.short_time : fmtClock(run.created_at))}</div>
+    <div class="user-bubble">
+      <p><strong>${esc(t.subject)}</strong></p>
+      <p class="user-subline">${esc(modeDesc)}</p>
+      ${allInputArts.length ? renderArtifacts(allInputArts, metaMap) : ""}
+    </div>
+  </div>`);
+
+  // 2. Child Layer: Parallel Subagents Grid (directly nested under parent task)
+  const doneCount = agents.filter((a) => ["completed", "partial", "failed", "cancelled"].includes(a.status)).length;
+  const askCount = agents.filter((a) => a.status === "needs_input").length;
+  const isRunning = run.active_count > 0;
+  const startTimes = agents.map((a) => a.started_at || run.created_at).filter(Boolean);
+  const endTimes = agents.map((a) => a.completed_at).filter(Boolean);
+  const runStart = startTimes.length ? Math.min(...startTimes) : run.created_at;
+  const runEnd = !isRunning && endTimes.length ? Math.max(...endTimes) : nowSec;
+  const totalDur = fmtElapsed(runEnd - runStart);
+
+  let headIcon = `<span class="st-icon st-done">${ICONS.check}</span>`;
+  let headLabel = "";
+  if (run.dispatch_state === "failed") {
+    headIcon = `<span class="st-icon st-fail">${ICONS.x}</span>`;
+    headLabel = "Dot에 전달 못 함";
+  } else if (askCount > 0) {
+    headIcon = `<span class="breathe-dot is-warn"></span>`;
+    headLabel = `하위 에이전트 ${askCount}개가 답을 기다려요`;
+  } else if (isRunning) {
+    headIcon = `<span class="breathe-dot"></span>`;
+    headLabel = `하위 에이전트 동시 실행 중(${doneCount}/${agents.length}) · <span class="tick-val">${totalDur}</span>`;
+  } else {
+    headLabel = agents.length === 1
+      ? `하위 에이전트 완료 · 걸린 시간 ${totalDur}`
+      : `하위 에이전트 ${agents.length}개 모두 완료 · 걸린 시간 ${totalDur}`;
+  }
+
+  const gridCols = agents.length === 1 ? "cols-1" : (agents.length >= 3 && agents.length !== 4 ? "cols-3" : "");
+
+  const cardsHtml = agents.map((ag) => {
+    const av = avatarForModel(ag.actual_model || ag.requested_model);
+    const model = prettyModel(ag.actual_model || ag.requested_model);
+    const effort = ag.actual_effort || ag.requested_effort;
+    const env = prettyEnv(ag.actual_environment || ag.requested_env);
+    const specLine = [model, effort, env].filter(Boolean).join(" · ");
+    const isAgActive = ["queued", "running", "needs_input"].includes(ag.status);
+    const agStart = ag.started_at || run.created_at;
+
+    let statusCls = "";
+    if (ag.status === "running") statusCls = "is-running";
+    else if (ag.status === "needs_input") statusCls = "is-warn";
+    else if (ag.status === "failed" || ag.status === "cancelled") statusCls = "is-fail";
+
+    const durHtml = isAgActive && ag.started_at
+      ? `<span data-wait-since="${agStart}"><span class="tick-val">${fmtElapsed(nowSec - agStart)}</span></span>`
+      : (ag.completed_at && agStart ? fmtElapsed(ag.completed_at - agStart) : "");
+    const statusLabel = [STATUS_LABELS[ag.status] || ag.status, durHtml].filter(Boolean).join(" · ");
+
+    const agEvents = timeline.filter((ev) => ev.agent_id === ag.id);
+    const latestProgress = [...agEvents].reverse().find((ev) => ev.kind === "progress" && ev.summary);
+
+    let previewText = "";
+    let previewCls = "";
+    if (ag.status === "needs_input" && ag.pending_question?.question) {
+      previewText = `질문: ${ag.pending_question.question}`;
+      previewCls = "is-ask";
+    } else if (ag.full_output) {
+      previewText = stripMarkdownPreview(ag.full_output).slice(0, 150);
+    } else if (latestProgress) {
+      previewText = latestProgress.summary;
+    } else if (ag.status === "running") {
+      previewText = "작업 실행 중…";
+      previewCls = "is-muted";
+    } else if (ag.status === "queued") {
+      previewText = "시작 대기 중…";
+      previewCls = "is-muted";
+    } else {
+      previewText = ag.summary || "텍스트 출력 없음";
+      previewCls = "is-muted";
+    }
+
+    const footLeft = [];
+    if (ag.full_output) footLeft.push(fmtChars(ag.full_output.length));
+    if ((ag.artifact_ids || []).length) footLeft.push(`파일 ${ag.artifact_ids.length}개`);
+    if (ag.spec_check?.status === "mismatch") footLeft.push("설정이 달라요");
+    const isSelected = selectedAgentId === ag.id;
+
+    return `<button type="button" class="agent-card ${isSelected ? "is-selected" : ""} ${ag.status === "needs_input" ? "is-needs-input" : ""}" data-open-agent="${esc(ag.id)}">
+      <div class="card-top">
+        <div class="card-identity">
+          <div class="ai-avatar ${av.cls}">${av.text}</div>
+          <div class="card-title-wrap">
+            <div class="card-role">${esc(ag.role)}</div>
+            <div class="card-spec">${esc(specLine)}</div>
+          </div>
+        </div>
+        <div class="card-status ${statusCls}">
+          ${statusIconHtml(ag.status)}
+          <span>${statusLabel}</span>
+        </div>
+      </div>
+      <div class="card-preview ${previewCls}">${esc(previewText)}</div>
+      <div class="card-foot">
+        <span>${esc(footLeft.join(" · ") || (isAgActive ? "눌러서 개별 대화 열기" : "끝남"))}</span>
+        <span class="card-open-cue">${isSelected ? "보는 중" : (ag.status === "needs_input" ? "답하러 가기 ›" : "개별 대화 보기 ›")}</span>
+      </div>
+    </button>`;
+  }).join("");
+
+  const dispatchFailHtml = run.dispatch_state === "failed"
+    ? `<div class="swarm-error-banner">작업을 Dot에 보내지 못했어요. 왼쪽 아래에서 Dot이 연결됐는지 확인해 주세요.</div>`
+    : "";
+
+  blocks.push(`<section class="swarm-branch" aria-label="하위 에이전트 갈래">
+    <div class="swarm-head">
+      <div class="swarm-head-left" ${isRunning ? `data-wait-since="${runStart}"` : ""}>
+        ${headIcon}
+        <span>${headLabel}</span>
+      </div>
+      <span class="swarm-head-hint">하위 에이전트 카드를 누르면 개별 대화가 열려요</span>
+    </div>
+    ${dispatchFailHtml}
+    <div class="swarm-grid ${gridCols}">${cardsHtml}</div>
+  </section>`);
+
+  // 3. Batch-wide steering sent to all agents (agent_id == null)
+  for (const ev of timeline) {
+    if (ev.kind === "control" && !ev.agent_id && (ev.content || ev.action === "cancel")) {
+      const tag = { steer: "모든 하위 에이전트에 보충", answer: "모든 하위 에이전트에 답변", cancel: "모든 하위 에이전트 취소" }[ev.action] || "지시";
+      blocks.push(`<div class="msg-user">
+        <div class="msg-user-label">${esc(tag)} · ${esc(fmtClock(ev.created_at))}</div>
+        <div class="user-bubble">
+          ${renderMarkdown(ev.content || ev.summary || "취소 요청함")}
+          ${renderArtifacts(ev.artifact_ids, metaMap)}
+        </div>
+      </div>`);
+    }
+  }
+
+  // 4. Subsequent follow-up conversation turns after the batch
+  const followups = (t.messages || []).slice(1);
+  for (let i = 0; i < followups.length; i++) {
+    const m = followups[i];
+    if ((m.body || "").includes("ack_control_ids")) continue;
+    blocks.push(renderPlainTurn(t, m, i + 1));
+  }
+
+  return blocks.join("");
+}
+
+function renderPlainTurn(t, m, idx) {
+  const k = m.id || `${t.id}:${idx}`;
+  const body = m.body || "";
+  const isLong = body.length > LONG_THRESHOLD;
+  const isCol = isLong ? (collapsePrefs.has(k) ? collapsePrefs.get(k) : false) : false;
+
+  if (m.sender === "gemini" || m.sender === "user") {
+    const who = m.sender === "user" ? "나" : "지휘 쪽";
+    return `<div class="msg-user">
+      <div class="msg-user-label">${who} · ${esc(m.short_time)}</div>
+      <div class="user-bubble">
+        <div class="collapsible-body ${isCol ? "is-collapsed" : ""}">${renderMarkdown(body)}</div>
+        ${isLong ? `<div style="margin-top:6px;"><button type="button" class="text-btn toggle-col" data-k="${esc(k)}">${isCol ? `전체 펼치기 (${fmtChars(body.length)})` : "접기"}</button></div>` : ""}
+      </div>
+    </div>`;
+  }
+
+  const metaParts = [m.models_used, m.latency_str ? `걸린 시간 ${m.latency_str}` : "", m.short_time].filter(Boolean);
+  return `<article class="msg-ai">
+    <div class="ai-avatar kind-dot">D</div>
+    <div class="ai-main">
+      <div class="ai-header">
+        <span class="ai-name">Dot</span>
+        <span class="ai-meta">${esc(metaParts.join(" · "))}</span>
+      </div>
+      <div class="collapsible-body ${isCol ? "is-collapsed" : ""}">
+        <div class="prose">${renderMarkdown(body)}</div>
+      </div>
+      <div class="msg-actions">
+        <button type="button" class="icon-btn copy-msg-btn" data-msg-id="${esc(m.id)}" title="원문 복사" aria-label="원문 복사">${ICONS.copy}</button>
+        ${isLong ? `<button type="button" class="text-btn toggle-col" data-k="${esc(k)}">${isCol ? `전체 펼치기 (${fmtChars(body.length)})` : "접기"}</button>` : ""}
+      </div>
+    </div>
+  </article>`;
+}
+
+function renderChat(scrollBottom = false) {
+  const { t, run } = currentThreadAndRun();
+  if (!t) {
+    el("chatTitle").textContent = "DotMCP";
+    el("chatCol").innerHTML = `<div class="empty-state">
+      <div class="empty-state-title">아직 대화 기록이 없어요</div>
+      <div>아래에서 Dot에게 메시지를 보내거나, 지휘 쪽이 하위 에이전트 작업을 보내면 여기에 보여요</div>
+    </div>`;
+    renderComposer(null, null);
+    return;
+  }
+
+  selectedId = t.id;
+  el("chatTitle").textContent = t.subject;
+
+  // Clear stale selectedAgentId if it doesn't belong to this run
+  if (selectedAgentId && (!run || !(run.agents || []).some((a) => a.id === selectedAgentId))) {
+    selectedAgentId = null;
+  }
+
+  let html = "";
+  if (run) {
+    html = buildStructuredMainStream(t, run);
+  } else {
+    html = (t.messages || []).map((m, idx) => renderPlainTurn(t, m, idx)).join("");
+    if (t.status === "waiting") {
+      const note = t.progress_note ? ` · ${esc(t.progress_note)}` : "";
+      html += `<div class="thinking-row" data-wait-since="${t.waiting_since || t.updated_at}">
+        <span class="breathe-dot"></span>
+        <span>Dot이 생각하는 중 · <span class="tick-val">${fmtElapsed(Date.now() / 1000 - (t.waiting_since || t.updated_at))}</span>${note}</span>
+      </div>`;
+    }
+  }
+
+  el("chatCol").innerHTML = html;
+  bindMainInteractions(t);
+  renderComposer(t, run);
+
+  if (scrollBottom) {
+    const sc = el("chatScroll");
+    sc.scrollTop = sc.scrollHeight;
+  }
+}
+
+function bindMainInteractions(t) {
+  document.querySelectorAll("[data-open-agent]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const aid = btn.getAttribute("data-open-agent");
+      if (aid === selectedAgentId && !isOverlayDrawer()) {
+        closeSubagentDrawer();
+      } else {
+        openSubagentDrawer(aid);
+      }
+    });
+  });
+  document.querySelectorAll("#chatCol .toggle-col").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const k = btn.dataset.k;
+      collapsePrefs.set(k, !(collapsePrefs.has(k) ? collapsePrefs.get(k) : false));
+      renderChat(false);
+    });
+  });
+  document.querySelectorAll("#chatCol .copy-msg-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const m = (t.messages || []).find((x) => x.id === btn.dataset.msgId);
+      if (!m) return;
+      await navigator.clipboard.writeText(m.body || "");
+      btn.style.color = "var(--accent)";
+      setTimeout(() => { btn.style.color = ""; }, 1200);
+    });
+  });
+  bindArtifactLinks("#chatCol");
+}
+
+/* ---------------- Layer 2: Dedicated Subagent Thread Drawer ---------------- */
+
+function renderSubDrawer(resetScroll = false) {
+  const { run } = currentThreadAndRun();
+  const drawer = el("subDrawer");
+  const ws = el("workspace");
+  const scrim = el("drawerScrim");
+  const ag = (run && selectedAgentId) ? (run.agents || []).find((a) => a.id === selectedAgentId) : null;
+
+  if (!ag || !run) {
+    drawer.classList.remove("open");
+    ws.classList.remove("drawer-open");
+    scrim.classList.remove("open");
+    return;
+  }
+
+  drawer.classList.add("open");
+  ws.classList.add("drawer-open");
+  scrim.classList.toggle("open", isOverlayDrawer());
+
+  const av = avatarForModel(ag.actual_model || ag.requested_model);
+  const model = prettyModel(ag.actual_model || ag.requested_model);
+  const effort = ag.actual_effort || ag.requested_effort;
+  const env = prettyEnv(ag.actual_environment || ag.requested_env);
+  const startAt = ag.started_at || run.created_at;
+  const nowSec = Date.now() / 1000;
+  const isAgActive = ["queued", "running", "needs_input"].includes(ag.status);
+  const durStr = ag.completed_at && startAt ? fmtElapsed(ag.completed_at - startAt) : (isAgActive && ag.started_at ? fmtElapsed(nowSec - ag.started_at) : "");
+
+  el("drawerAvatar").className = `ai-avatar ${av.cls}`;
+  el("drawerAvatar").textContent = av.text;
+  el("drawerRole").textContent = ag.role;
+  el("drawerMeta").textContent = [model, effort, env, STATUS_LABELS[ag.status] || ag.status, durStr].filter(Boolean).join(" · ");
+  el("drawerCopyBtn").disabled = !ag.full_output;
+
+  // Sibling tabs for instant switching
+  const agents = run.agents || [];
+  el("drawerTabs").hidden = agents.length <= 1;
+  el("drawerTabs").innerHTML = agents.map((sibling) => `
+    <button type="button" class="drawer-tab ${sibling.id === ag.id ? "active" : ""}" data-tab-agent="${esc(sibling.id)}">
+      ${statusIconHtml(sibling.status)}
+      <span>${esc(sibling.role)}</span>
+    </button>
+  `).join("");
+  el("drawerTabs").querySelectorAll("[data-tab-agent]").forEach((btn) => {
+    btn.addEventListener("click", () => openSubagentDrawer(btn.getAttribute("data-tab-agent")));
+  });
+
+  // Build this subagent's own self-contained conversation thread
+  const metaMap = run.artifact_meta || {};
+  const timeline = (run.timeline || []).filter((ev) => ev.agent_id === ag.id || (ev.kind === "control" && ev.agent_id === null));
+  const turns = [];
+
+  // 1. Assigned prompt (collapsible user bubble)
+  const promptKey = `prompt:${ag.id}`;
+  const promptOpen = disclosureState.has(promptKey) ? disclosureState.get(promptKey) : false;
+  const extraSpecs = [ag.workdir ? `폴더 ${ag.workdir}` : "", ag.read_only ? "읽기 전용" : "", (ag.plugins || []).length ? `플러그인 ${ag.plugins.join(", ")}` : ""].filter(Boolean).join(" · ");
+
+  if (ag.prompt) {
+    turns.push(`<div class="msg-user">
+      <div class="msg-user-label">‘${esc(ag.role)}’에게 맡긴 작업${extraSpecs ? ` · ${esc(extraSpecs)}` : ""}</div>
+      <details class="prompt-disclosure" data-disc="${esc(promptKey)}" ${promptOpen ? "open" : ""}>
+        <summary>
+          <span>${esc(stripMarkdownPreview(ag.prompt).slice(0, 68))}${ag.prompt.length > 68 ? "…" : ""}</span>
+          ${ICONS.chev}
+        </summary>
+        <div class="prompt-disclosure-body">
+          <div class="prose">${renderMarkdown(ag.prompt)}</div>
+          ${renderArtifacts(ag.input_artifacts, metaMap)}
+        </div>
+      </details>
+    </div>`);
+  } else if ((ag.input_artifacts || []).length) {
+    turns.push(`<div class="msg-user">
+      <div class="msg-user-label">입력 파일</div>
+      <div class="user-bubble">${renderArtifacts(ag.input_artifacts, metaMap)}</div>
+    </div>`);
+  }
+
+  // 2. Lightweight execution activity (only this subagent's start/progress/artifact steps, collapsed once done)
+  const activityEvents = timeline.filter((ev) => ["start", "progress", "artifact_read", "artifact_write"].includes(ev.kind));
+  if (activityEvents.length) {
+    const actKey = `act:${ag.id}`;
+    const actOpen = disclosureState.has(actKey) ? disclosureState.get(actKey) : isAgActive;
+    const latestAct = activityEvents[activityEvents.length - 1];
+    const actSummary = isAgActive
+      ? `${humanStepText(latestAct)}`
+      : `실행 과정(기록 ${activityEvents.length}개)`;
+    turns.push(`<details class="activity-disclosure" data-disc="${esc(actKey)}" ${actOpen ? "open" : ""}>
+      <summary>
+        ${statusIconHtml(isAgActive ? "running" : ag.status)}
+        <span>${esc(actSummary)}</span>
+        ${ICONS.chev}
+      </summary>
+      <ul class="activity-list">
+        ${activityEvents.map((ev) => `<li class="activity-item">
+          <span class="activity-time">${esc(fmtClock(ev.created_at))}</span>
+          <span class="activity-text">${esc(humanStepText(ev))}${ev.content ? `<div class="prose" style="margin-top:4px;">${renderMarkdown(ev.content)}</div>` : ""}${renderArtifacts(ev.artifact_ids, metaMap)}</span>
+        </li>`).join("")}
+      </ul>
+    </details>`);
+  }
+
+  // 3. Questions & Steering turns belonging to this subagent
+  for (const ev of timeline) {
+    if (ev.kind === "question") {
+      const isPending = ag.status === "needs_input";
+      const opts = (ev.options || []).map((opt) =>
+        `<button type="button" class="option-btn drawer-quick-opt" data-option="${esc(opt)}">${esc(opt)}</button>`
+      ).join("");
+      turns.push(`<article class="msg-ai">
+        <div class="ai-avatar ${av.cls}">${av.text}</div>
+        <div class="ai-main">
+          <div class="ai-header">
+            <span class="ai-name">${esc(ag.role)}</span>
+            <span class="ai-warn">${isPending ? "내 답을 기다려요" : "지난 질문"}</span>
+            <span class="ai-meta">${esc(fmtClock(ev.created_at))}</span>
+          </div>
+          <div class="ask-callout">
+            <div class="ask-text">${renderInline(ev.summary || "")}</div>
+            ${isPending && opts ? `<div class="option-row">${opts}</div>` : ""}
+          </div>
+        </div>
+      </article>`);
+    } else if (ev.kind === "control" && (ev.content || ev.action === "cancel")) {
+      const tag = { steer: "보충 지시", answer: "내 답변", cancel: "작업 취소" }[ev.action] || "지시";
+      turns.push(`<div class="msg-user">
+        <div class="msg-user-label">${esc(tag)} · ${esc(fmtClock(ev.created_at))}</div>
+        <div class="user-bubble">
+          ${renderMarkdown(ev.content || ev.summary || "취소 요청함")}
+          ${renderArtifacts(ev.artifact_ids, metaMap)}
+        </div>
+      </div>`);
+    }
+  }
+
+  // 4. Final Output or Live Thinking State
+  if (ag.full_output != null && ag.full_output !== "") {
+    const warn = ag.spec_check?.status === "mismatch" && ag.spec_check.warning
+      ? `<span class="ai-warn">설정 불일치: ${esc(ag.spec_check.warning)}</span>` : "";
+    const failTag = ag.status === "failed"
+      ? `<span class="ai-fail">실행 실패</span>`
+      : (ag.status === "partial" ? `<span class="ai-warn">일부 완료</span>` : "");
+    turns.push(`<article class="msg-ai">
+      <div class="ai-avatar ${av.cls}">${av.text}</div>
+      <div class="ai-main">
+        <div class="ai-header">
+          <span class="ai-name">${esc(ag.role)}</span>
+          <span class="ai-meta">${esc([ag.completed_at ? fmtClock(ag.completed_at) : "", fmtChars(ag.full_output.length)].filter(Boolean).join(" · "))}</span>
+          ${failTag}${warn}
+        </div>
+        <div class="prose">${renderMarkdown(ag.full_output)}</div>
+        ${renderArtifacts(ag.artifact_ids, metaMap)}
+      </div>
+    </article>`);
+  } else if (isAgActive) {
+    turns.push(`<div class="thinking-row" data-wait-since="${startAt}">
+      <span class="breathe-dot ${ag.status === "needs_input" ? "is-warn" : ""}"></span>
+      <span>${ag.status === "needs_input" ? "답을 받으면 이어서 해요…" : `실행 중 · <span class="tick-val">${fmtElapsed(nowSec - startAt)}</span>`}</span>
+    </div>`);
+  } else {
+    turns.push(`<div class="thinking-row" style="color:var(--text-muted);">${esc(ag.summary || STATUS_LABELS[ag.status] || "끝남")}</div>`);
+  }
+
+  el("drawerThread").innerHTML = turns.join("");
+
+  // Bind drawer interactions
+  el("drawerThread").querySelectorAll("details[data-disc]").forEach((d) => {
+    d.addEventListener("toggle", () => disclosureState.set(d.dataset.disc, d.open));
+  });
+  el("drawerThread").querySelectorAll(".drawer-quick-opt").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const inp = el("drawerInput");
+      inp.value = btn.dataset.option || "";
+      autoResize(inp);
+      inp.focus();
+    });
+  });
+  bindArtifactLinks("#drawerThread");
+
+  // Drawer-scoped composer (only visible while this subagent is active)
+  const dComp = el("drawerComposer");
+  dComp.hidden = !isAgActive;
+  if (isAgActive) {
+    el("drawerForceBtn").hidden = !ag.cancel_requested;
+    el("drawerInput").placeholder = ag.status === "needs_input"
+      ? `‘${ag.role}’의 질문에 답하기, Enter로 보내기…`
+      : `‘${ag.role}’에게 보충 지시, Enter로 보내기…`;
+  }
+
+  if (resetScroll) {
+    el("drawerScroll").scrollTop = 0;
+  }
+}
+
+function bindArtifactLinks(scopeSelector) {
+  document.querySelectorAll(`${scopeSelector} .artifact-link`).forEach((btn) => {
+    btn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const url = `/chat/api/artifact/${encodeURIComponent(btn.dataset.artifactId)}`;
+      const resp = await fetch(url + "?preview=1");
+      if (resp.ok && (resp.headers.get("content-type") || "").startsWith("text/plain")) {
+        openModal(btn.dataset.artifactName || btn.dataset.artifactId, await resp.text());
+      } else if (resp.ok) {
+        location.href = url;
+      }
+    });
+  });
+}
+
+/* ---------------- Composers & Actions ---------------- */
+
+function renderComposer(t, run) {
+  const isActiveRun = Boolean(run && run.active_count > 0);
+  const target = el("agentTarget");
+  const cancelBtn = el("cancelBtn");
+  const forceBtn = el("forceCancelBtn");
+  const input = el("composerInput");
+
+  target.hidden = !isActiveRun;
+  cancelBtn.hidden = !isActiveRun;
+
+  if (isActiveRun) {
+    const activeAgents = run.agents.filter((a) => ["queued", "running", "needs_input"].includes(a.status));
+    const current = target.value;
+    const optsHtml = '<option value="">실행 중인 모든 하위 에이전트</option>' + activeAgents.map((a) =>
+      `<option value="${esc(a.id)}">${esc(a.role)}${a.status === "needs_input" ? " (답변 대기)" : ""}</option>`
+    ).join("");
+    if (target.innerHTML !== optsHtml) {
+      target.innerHTML = optsHtml;
+      target.value = activeAgents.some((a) => a.id === current)
+        ? current
+        : (activeAgents.find((a) => a.status === "needs_input")?.id || "");
+    }
+    forceBtn.hidden = !activeAgents.some((a) => a.cancel_requested);
+    input.placeholder = activeAgents.some((a) => a.status === "needs_input")
+      ? "하위 에이전트 질문에 답하기, Enter로 보내기…"
+      : "실행 중인 하위 에이전트에게 보충 설명, Enter로 보내기…";
+  } else {
+    forceBtn.hidden = true;
+    input.placeholder = t ? "Dot에게 이어서 묻기, Enter로 보내기…" : "Dot에게 메시지 쓰기, Enter로 보내기…";
+  }
+
+  const subs = state.active_subscriptions || 0;
+  const subLabel = subs > 0 ? "Dot 연결됨" : "Dot 연결 안 됨";
+  el("composerCaption").textContent = isActiveRun
+    ? `${subLabel} · 하위 에이전트 ${run.active_count}개 실행 중`
+    : `${subLabel} · 실시간 동기화`;
+}
+
+function autoResize(ta) {
+  ta.style.height = "auto";
+  ta.style.height = Math.min(ta.scrollHeight, 140) + "px";
+}
+
+async function sendControl({ run, agentId, message, cancel = false, force = false, noteEl, inputEl, buttons }) {
+  noteEl.classList.remove("is-error");
+  if (!cancel && !message) return;
+  if (cancel && !window.confirm(force ? "지금 강제 종료하고 동시 실행 자리를 비울까요?" : "Dot에 취소 요청을 보낼까요?")) return;
+
+  buttons.forEach((b) => { b.disabled = true; });
+  noteEl.textContent = "보내는 중…";
+  try {
+    const ag = run.agents.find((a) => a.id === agentId);
+    const action = cancel ? "cancel" : (ag?.status === "needs_input" ? "answer" : "steer");
+    const resp = await fetch("/chat/api/control", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ run_id: run.id, agent_id: agentId, action, message, force }),
+    });
+    const res = await resp.json();
+    if (!resp.ok) throw new Error(res.error || "보내기 실패");
+    inputEl.value = "";
+    autoResize(inputEl);
+    noteEl.textContent = force
+      ? "강제 종료됨"
+      : ((res.webhook_deliveries || []).some((x) => x.ok) ? "Dot에 전달됨" : "저장됨, Dot이 가져가길 기다려요");
+    await loadSelectedRun(true);
+  } catch (err) {
+    noteEl.textContent = err.message || "보내기 실패";
+    noteEl.classList.add("is-error");
+  } finally {
+    buttons.forEach((b) => { b.disabled = false; });
+  }
+}
+
+async function submitMainComposer({ cancel = false, force = false } = {}) {
+  const { t, run } = currentThreadAndRun();
+  const isActiveRun = Boolean(run && run.active_count > 0);
+  const input = el("composerInput");
+  const message = input.value.trim();
+  const note = el("composerNote");
+
+  if (isActiveRun) {
+    return sendControl({
+      run,
+      agentId: el("agentTarget").value,
+      message,
+      cancel,
+      force,
+      noteEl: note,
+      inputEl: input,
+      buttons: [el("sendBtn"), el("cancelBtn"), el("forceCancelBtn")],
+    });
+  }
+
+  note.classList.remove("is-error");
+  if (!message) return;
+  el("sendBtn").disabled = true;
+  note.textContent = "보내는 중…";
+  try {
+    const resp = await fetch("/chat/api/message", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ thread_id: t ? t.id : "", message }),
+    });
+    const res = await resp.json();
+    if (!resp.ok) throw new Error(res.error || "보내기 실패");
+    if (res.thread_id) selectedId = res.thread_id;
+    input.value = "";
+    autoResize(input);
+    note.textContent = (res.webhook_deliveries || []).some((x) => x.ok) ? "보냄" : "저장됨";
+  } catch (err) {
+    note.textContent = err.message || "보내기 실패";
+    note.classList.add("is-error");
+  } finally {
+    el("sendBtn").disabled = false;
+  }
+}
+
+async function submitDrawerComposer({ cancel = false, force = false } = {}) {
+  const { run } = currentThreadAndRun();
+  if (!run || !selectedAgentId) return;
+  return sendControl({
+    run,
+    agentId: selectedAgentId,
+    message: el("drawerInput").value.trim(),
+    cancel,
+    force,
+    noteEl: el("drawerNote"),
+    inputEl: el("drawerInput"),
+    buttons: [el("drawerSendBtn"), el("drawerCancelBtn"), el("drawerForceBtn")],
+  });
+}
+
+/* ---------------- Data Fetching & SSE ---------------- */
+
+async function loadSelectedRun(force = false) {
+  const thread = (state.threads || []).find((x) => x.id === selectedId);
+  if (!thread || !thread.run) return;
+  const key = `${thread.id}:${thread.run.last_seq}`;
+  if (!force && ((runDetails.get(thread.id)?.last_seq || 0) >= thread.run.last_seq || pendingDetail === key)) return;
+  pendingDetail = key;
+  try {
+    const resp = await fetch(`/chat/api/run/${encodeURIComponent(thread.id)}`, { cache: "no-store" });
+    if (!resp.ok) return;
+    const detail = await resp.json();
+    if (force || detail.last_seq >= (runDetails.get(thread.id)?.last_seq || 0)) {
+      runDetails.set(thread.id, detail);
+    }
+    if (selectedId === thread.id) {
+      renderChat(false);
+      renderSubDrawer(false);
+    }
+  } finally {
+    if (pendingDetail === key) pendingDetail = "";
+  }
+}
+
+function connectSSE() {
+  const es = new EventSource("/chat/api/stream");
+  es.onopen = () => { el("sseState").textContent = "실시간"; };
+  es.onerror = () => { el("sseState").textContent = "다시 연결 중"; };
+  es.onmessage = (evt) => {
+    try {
+      const next = JSON.parse(evt.data);
+      const prevT = (state.threads || []).find((x) => x.id === selectedId);
+      const prevCount = prevT ? prevT.message_count : 0;
+      const prevSeq = prevT?.run?.last_seq || 0;
+      state = next;
+      if (!selectedId || !(state.threads || []).some((x) => x.id === selectedId)) {
+        selectedId = state.threads && state.threads[0] ? state.threads[0].id : null;
+      }
+      renderSidebar();
+      const nextT = (state.threads || []).find((x) => x.id === selectedId);
+      const grew = Boolean(nextT && (nextT.message_count > prevCount || (nextT.run?.last_seq || 0) > prevSeq));
+      renderChat(grew || prevCount === 0);
+      renderSubDrawer(false);
+      loadSelectedRun().catch(() => {});
+    } catch (_) {}
+  };
+}
+
+/* ---------------- Event Bindings ---------------- */
+
+el("composerForm").addEventListener("submit", (e) => { e.preventDefault(); submitMainComposer(); });
+el("cancelBtn").addEventListener("click", () => submitMainComposer({ cancel: true, force: false }));
+el("forceCancelBtn").addEventListener("click", () => submitMainComposer({ cancel: true, force: true }));
+el("composerInput").addEventListener("input", () => autoResize(el("composerInput")));
+el("composerInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    el("composerForm").requestSubmit();
+  }
+});
+
+el("drawerForm").addEventListener("submit", (e) => { e.preventDefault(); submitDrawerComposer(); });
+el("drawerCancelBtn").addEventListener("click", () => submitDrawerComposer({ cancel: true, force: false }));
+el("drawerForceBtn").addEventListener("click", () => submitDrawerComposer({ cancel: true, force: true }));
+el("drawerInput").addEventListener("input", () => autoResize(el("drawerInput")));
+el("drawerInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    el("drawerForm").requestSubmit();
+  }
+});
+
+el("drawerCloseBtn").addEventListener("click", closeSubagentDrawer);
+el("drawerScrim").addEventListener("click", closeSubagentDrawer);
+el("drawerCopyBtn").addEventListener("click", async () => {
+  const { run } = currentThreadAndRun();
+  const ag = run?.agents?.find((a) => a.id === selectedAgentId);
+  if (!ag?.full_output) return;
+  await navigator.clipboard.writeText(ag.full_output);
+  el("drawerCopyBtn").style.color = "var(--accent)";
+  setTimeout(() => { el("drawerCopyBtn").style.color = ""; }, 1200);
+});
+
+el("collapseBtn").addEventListener("click", () => setSidebarCollapsed(true));
+el("expandBtn").addEventListener("click", () => setSidebarCollapsed(false));
+el("sidebarScrim").addEventListener("click", () => setSidebarCollapsed(true));
+el("chatScroll").addEventListener("scroll", () => {
+  el("topbar").classList.toggle("scrolled", el("chatScroll").scrollTop > 6);
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    if (el("modalBackdrop").classList.contains("open")) {
+      el("modalBackdrop").classList.remove("open");
+    } else if (selectedAgentId) {
+      closeSubagentDrawer();
+    }
+  }
+});
+
+window.addEventListener("resize", () => {
+  if (selectedAgentId) el("drawerScrim").classList.toggle("open", isOverlayDrawer());
+});
+
+function setTheme(dark) {
+  document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+  localStorage.setItem("dot_mcp_theme", dark ? "dark" : "light");
+}
+if (localStorage.getItem("dot_mcp_theme") === "dark") setTheme(true);
+el("themeBtn").addEventListener("click", () => setTheme(document.documentElement.getAttribute("data-theme") !== "dark"));
+
+function openModal(title, text) {
+  modalText = text;
+  el("modalTitle").textContent = title;
+  el("modalContent").textContent = text;
+  el("modalBackdrop").classList.add("open");
+}
+el("mdBtn").addEventListener("click", async () => {
+  if (!selectedId) return;
+  const r = await fetch(`/chat/api/thread-md?id=${encodeURIComponent(selectedId)}`);
+  openModal(`${selectedId}.md`, r.ok ? await r.text() : "(찾지 못함)");
+});
+el("subStatusBtn").addEventListener("click", () => {
+  openModal("연결 상태와 통신 기록", JSON.stringify({
+    active_subscriptions: state.active_subscriptions,
+    subscriptions: state.subscriptions,
+    recent_protocol_trace: state.trace,
+  }, null, 2));
+});
+el("closeModalBtn").addEventListener("click", () => el("modalBackdrop").classList.remove("open"));
+el("modalBackdrop").addEventListener("click", (e) => { if (e.target === el("modalBackdrop")) el("modalBackdrop").classList.remove("open"); });
+el("copyModalBtn").addEventListener("click", async () => {
+  await navigator.clipboard.writeText(modalText);
+  el("copyModalBtn").textContent = "복사됨";
+  setTimeout(() => { el("copyModalBtn").textContent = "복사"; }, 1200);
+});
+
+if (isMobile()) setSidebarCollapsed(true);
+
+setInterval(() => {
+  const now = Date.now() / 1000;
+  document.querySelectorAll("[data-wait-since]").forEach((n) => {
+    const s = parseFloat(n.getAttribute("data-wait-since") || "0");
+    const sp = n.querySelector(".tick-val");
+    if (s && sp) sp.textContent = fmtElapsed(now - s);
+  });
+}, 1000);
+
+connectSSE();
+</script>
+</body>
+</html>
