@@ -59,8 +59,8 @@ def _tailscale(*args):
         return None
 
 
-def ensure_funnel():
-    """Open Funnel on 8443 only (never touches 443) and return https://<device>.ts.net:8443, or None."""
+def ensure_funnel(port):
+    """Open Funnel on the given port only and return https://<device>.ts.net[:port], or None."""
     status = _tailscale("status", "--json")
     try:
         dns = json.loads(status.stdout)["Self"]["DNSName"].rstrip(".") if status and status.returncode == 0 else ""
@@ -68,26 +68,42 @@ def ensure_funnel():
         dns = ""
     if not dns.endswith(".ts.net"):
         return None
-    opened = _tailscale("funnel", "--bg", "--https=8443", "18788")
+    served = _tailscale("serve", "status", "--json")
+    try:
+        web = json.loads(served.stdout or "{}").get("Web") or {} if served and served.returncode == 0 else {}
+    except Exception:
+        web = {}
+    for hostport, conf in web.items():
+        if hostport.endswith(f":{port}"):
+            targets = [str(h.get("Proxy", h)) for h in (conf.get("Handlers") or {}).values()]
+            if any("18788" not in t for t in targets):
+                raise SystemExit(f"이 PC의 {port} 포트를 다른 서비스가 쓰고 있어요. 건드리지 않고 멈춰요. "
+                                 "다른 포트를 쓰려면 DOT_FUNNEL_PORT를 정하세요(ChatGPT는 443 말고는 접속하지 않을 수 있어요).")
+    opened = _tailscale("funnel", "--bg", f"--https={port}", "18788")
     text = (opened.stdout + opened.stderr) if opened else ""
     if "login.tailscale.com" in text or "https://login" in text:
         print("Tailscale이 Funnel 허용을 요청해요. 아래 링크를 브라우저에서 한 번 눌러 주세요.\n" + text.strip(), flush=True)
-    return f"https://{dns.lower()}:8443"
+    return f"https://{dns.lower()}" + ("" if port == 443 else f":{port}")
 
 
 def funnel_origin():
     path = DATA / "funnel"
     value = os.environ.get("DOT_FUNNEL_ORIGIN", "").strip()
-    auto = ensure_funnel()
     if not value and path.exists():
         value = path.read_text().strip()
+    # Port: saved address wins, else DOT_FUNNEL_PORT, else 443 (ChatGPT does not connect to 8443).
+    if value:
+        port = urlsplit(value).port or 443
+    else:
+        port = int(os.environ.get("DOT_FUNNEL_PORT", "443") or 443)
+    auto = ensure_funnel(port)
     if not value:
         value = auto or ""
     if not value:
-        print("Tailscale을 찾지 못했어요. 다른 터미널에서 tailscale funnel --bg --https=8443 18788 을 실행하세요.")
-        value = input("Funnel HTTPS 주소를 붙여 넣으세요(예: https://device.example.ts.net:8443): ").strip()
+        print("Tailscale을 찾지 못했어요. 다른 터미널에서 tailscale funnel --bg 18788 을 실행하세요.")
+        value = input("Funnel HTTPS 주소를 붙여 넣으세요(예: https://device.example.ts.net): ").strip()
     if not re.fullmatch(r"https://[a-z0-9-]+(?:[.][a-z0-9-]+)+[.]ts[.]net(?::(?:443|8443|10000))?/?", value, re.I):
-        raise SystemExit("Funnel이 알려 준 https://기기이름.네트워크이름.ts.net:8443 형태의 기본 주소가 필요해요(/mcp 빼고)")
+        raise SystemExit("Funnel이 알려 준 https://기기이름.네트워크이름.ts.net 형태의 기본 주소가 필요해요(/mcp 빼고)")
     origin = value.rstrip("/").lower()
     path.write_text(origin)
     return origin

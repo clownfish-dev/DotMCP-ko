@@ -10,7 +10,7 @@ DotMCP는 양쪽을 이어요. **ChatGPT의 Dot이 작업을 받고, 로컬 Code
 
 기본은 [Tailscale Funnel](https://tailscale.com/docs/features/tailscale-funnel)이에요. Tailscale을 설치하고 로그인한 뒤 [uv](https://docs.astral.sh/uv/getting-started/installation/)를 설치하고, 이 프로젝트를 받아 `dot.py`가 있는 폴더에서 터미널을 여세요.
 
-1. 프로젝트 폴더에서 아래 명령을 실행하세요. Tailscale에서 이 기기 주소를 스스로 찾고, `tailscale funnel --bg --https=8443 18788`도 스스로 실행해 18788 포트를 **8443 포트로** 공개해요. 443은 쓰지 않으니 같은 PC에서 443으로 돌고 있는 다른 `tailscale serve`에는 영향이 없어요. 처음이면 Tailscale이 Funnel 허용 링크를 보여 줄 수 있으니 한 번 눌러 주세요. Tailscale을 못 찾을 때만 주소(예: `https://device.example.ts.net:8443`)를 물어요. 처음 실행할 때 랜덤 비밀 경로를 만들어 `.data/path_secret`에 저장하고, 이 경로가 없는 공개 접속은 모두 404로 막아요.
+1. 프로젝트 폴더에서 아래 명령을 실행하세요. Tailscale에서 이 기기 주소를 스스로 찾고, `tailscale funnel --bg 18788`도 스스로 실행해 18788 포트를 **443**으로 공개해요(ChatGPT는 8443 같은 다른 포트로는 접속하지 않았어요). 같은 PC에서 443을 다른 `tailscale serve`가 쓰고 있으면 건드리지 않고 멈춰요. 처음이면 Tailscale이 Funnel 허용 링크를 보여 줄 수 있으니 한 번 눌러 주세요. Tailscale을 못 찾을 때만 주소(예: `https://device.example.ts.net`)를 물어요. 처음 실행할 때 랜덤 비밀 경로를 만들어 `.data/path_secret`에 저장하고, 이 경로가 없는 공개 접속은 모두 404로 막아요.
 
    ```sh
    uv run dot.py
@@ -20,7 +20,7 @@ DotMCP는 양쪽을 이어요. **ChatGPT의 Dot이 작업을 받고, 로컬 Code
 
 3. 창을 켜 둔 채로 두세요. 재부팅 뒤에는 보통 2단계 명령만 다시 실행하면 돼요. 주소가 바뀌면 `.data/funnel`을 지우고 다시 실행한 뒤 Dot 연결을 고치세요. 승인 비밀번호는 처음 실행할 때 한 번 만들어져 `.data/approval_password`에 저장되고, 재시작해도 그대로예요(바꾸려면 그 파일을 지우고 다시 실행). 비밀 경로를 바꾸려면 `.data/path_secret`을 지우고 다시 실행한 뒤 ChatGPT에 다시 연결하세요.
 
-**공개 끄기**: Ctrl+C는 DotMCP만 끝내요. 백그라운드 Funnel은 계속 포트를 넘겨주고 재부팅 뒤에도 되살아나요. `uv run dot.py`를 다시 실행하면 Funnel도 다시 열어요. 안 쓸 때는 `tailscale funnel --https=8443 off`를 실행하세요(8443만 끄고 443의 다른 서비스는 그대로 둬요). `tailscale funnel status`로 확인할 수 있어요.
+**공개 끄기**: Ctrl+C는 DotMCP만 끝내요. 백그라운드 Funnel은 계속 포트를 넘겨주고 재부팅 뒤에도 되살아나요. `uv run dot.py`를 다시 실행하면 Funnel도 다시 열어요. 안 쓸 때는 `tailscale funnel --https=443 off`를 실행하세요. `tailscale funnel status`로 확인할 수 있어요.
 
 ### ngrok을 쓸 때
 
@@ -30,7 +30,7 @@ Tailscale을 안 쓰면 `uv run --extra ngrok dot.py ngrok`를 실행하고, 처
 
 1. ChatGPT 웹에서 **Plugins → ＋ → Add custom MCP server**를 여세요.
 2. 이름은 `DotMCP`, 연결 방식은 **Server URL**을 고르세요.
-3. 실행 창의 **Dot MCP** 뒤에 나온 전체 주소를 붙여 넣으세요. 예: `https://device.example.ts.net:8443/<비밀경로>/mcp`. 비밀 경로와 `/mcp`까지 꼭 넣어야 해요.
+3. 실행 창의 **Dot MCP** 뒤에 나온 전체 주소를 붙여 넣으세요. 예: `https://device.example.ts.net/<비밀경로>/mcp`. 비밀 경로와 `/mcp`까지 꼭 넣어야 해요.
 4. 인증은 **OAuth**를 고르고, 위험 안내를 읽고 확인한 뒤 **Create as a plugin**을 누르세요. 승인할 때 도메인을 확인하고, 실행 창에 나온 승인 비밀번호를 넣으세요.
 5. Dot 대화에서 DotMCP를 켜고 아무 말이나 보내세요. Dot이 서버 안내에 따라 스스로 구독하고 "DotMCP 구독 완료"라고 알려요. 스스로 하지 않으면 아래 글을 보내세요.
 
