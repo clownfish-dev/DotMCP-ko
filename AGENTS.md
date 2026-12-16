@@ -31,46 +31,41 @@ uv run python -m unittest
 
 시험 8개가 모두 OK여야 다음으로 가요. 실패하면 멈추고 사용자에게 알려 주세요.
 
-## 3. Funnel 열기 (8443)
-
-```sh
-tailscale funnel --bg --https=8443 18788
-```
-
-처음이면 Tailscale이 승인 링크를 보여 줄 수 있어요. 그 링크는 사용자가 브라우저에서 눌러야 해요. 끝나면 `tailscale funnel status`로 `https://<기기>.<네트워크>.ts.net:8443` 주소를 확인해요.
-
-## 4. 서버 실행
+## 3. 서버 실행 (Funnel 8443도 자동)
 
 ```sh
 uv run dot.py
 ```
 
-처음 실행하면 Funnel 주소를 물어요. 3단계 주소를 `:8443`까지 넣어요(예: `https://device.example.ts.net:8443`, `/mcp` 없이).
-실행 창에 이렇게 나와요.
+- Tailscale에서 이 기기 주소를 스스로 찾고, `tailscale funnel --bg --https=8443 18788`도 스스로 실행해요(443은 건드리지 않음). 주소를 묻지 않아요.
+- 처음이면 Tailscale이 Funnel 허용 링크를 보여 줄 수 있어요. 그 링크만 사용자에게 눌러 달라고 하세요.
+- Tailscale을 못 찾을 때만 주소를 물어요. 그때는 `https://<기기>.<네트워크>.ts.net:8443`을 넣어요.
+- 이 창(또는 백그라운드 프로세스)은 계속 켜 둬야 해요. 백그라운드로 돌리면 출력은 사용자만 볼 수 있는 로그 파일에 남겨 주세요.
 
-```
-로컬 화면: http://127.0.0.1:18787/chat
-Dot MCP: https://<기기>.ts.net:8443/<비밀경로>/mcp
-승인 비밀번호: <처음 한 번 만들어져 .data/approval_password에 고정>
-```
+실행 창에 `Dot MCP` 주소, `승인 비밀번호`, 그리고 `사람이 할 일` 안내가 나와요.
 
-이 창은 계속 켜 둬야 해요. 창을 띄우지 않고 백그라운드로 돌려야 하면, 출력은 사용자만 볼 수 있는 로그 파일에 남겨 주세요.
-
-## 5. 확인
+## 4. 확인
 
 - `https://<기기>.ts.net:8443/mcp` → 404가 나와야 해요(비밀 경로 없이는 막힘).
 - `https://<기기>.ts.net:8443/<비밀경로>/mcp` → 401(로그인 필요)이 나와야 해요.
 
-## 6. ChatGPT 연결 (사용자 손이 필요한 부분)
+## 5. 사용자에게 넘기기 (여기서 설치 끝)
+
+사용자에게 아래를 한 번에 보여 주고 끝내요. 주소와 비밀번호는 화면에만 보여 주고 다른 곳에 저장하거나 보내지 마세요.
 
 1. ChatGPT 웹 → **Plugins → ＋ → Add custom MCP server**
-2. 이름 `DotMCP`, 방식 **Server URL**, 주소는 실행 창의 `Dot MCP` 전체 주소(비밀 경로와 `/mcp` 포함)
-3. 인증 **OAuth** → **Create as a plugin** → 승인 화면에서 실행 창의 승인 비밀번호 입력
-4. Dot 대화에서 DotMCP를 켜고 이렇게 보내요.
+2. 이름 `DotMCP`, 방식 **Server URL**, 주소는 실행 창의 `Dot MCP` 전체 주소(비밀 경로와 `/mcp` 포함), 인증 **OAuth** → **Create as a plugin**
+3. 승인 화면에서 실행 창의 승인 비밀번호 입력(고정이라 다음에도 같아요)
+4. Dot 대화에서 DotMCP를 켜고 아무 말이나 보내기. Dot이 스스로 구독하고 "DotMCP 구독 완료"라고 알려요.
+5. 그다음부터는 로컬 화면 http://127.0.0.1:18787/chat (같은 승인 비밀번호로 로그인)에서 Dot에게 쓰면 돼요. Codex 같은 지휘 클라이언트는 없어도 돼요.
 
-> 이 연결의 task.dispatched를 구독해 줘. 이벤트를 받으면 get_pending_runs로 묶음을 보고, 일반 메시지는 get_pending_tasks로 가져와 dot_reply로 답해 줘. 묶음 작업은 실행 쪽 안내대로 원생 하위 에이전트를 띄우고 agent_start와 agent_complete로 보고해 줘. 유료 서비스는 켜지 마. 할 수 없는 게 있으면 agent_ask로 지휘 쪽에 알려 줘.
+Dot이 스스로 구독하지 않으면 이 문장을 한 번 보내면 돼요.
 
-## 7. 로컬 지휘 클라이언트 연결 (Codex CLI 예)
+> 이 연결의 task.dispatched를 구독해 줘.
+
+## (선택) 지휘 클라이언트 연결 (Codex CLI 예)
+
+사용자가 원할 때만 해요.
 
 ```sh
 codex mcp add dot -- uv run --directory "<설치 폴더 절대 경로>" dot.py stdio
@@ -90,4 +85,4 @@ codex mcp add dot -- uv run --directory "<설치 폴더 절대 경로>" dot.py s
 
 - 제목이나 본문이 `[연결 유지]`로 시작하는 이벤트는 작업이 아니에요. 답하지 말고, 구독이 끝났거나 곧 끝나면 같은 설정으로 `events/subscribe`를 다시 호출하세요.
 - 도구 호출이 구독 없음이나 인증 만료로 실패해도 같은 방법으로 다시 구독하세요.
-- 서버가 꺼져 있었다면 설치 폴더에서 `uv run dot.py`로 다시 켜세요. 승인 비밀번호와 비밀 경로는 그대로라서 ChatGPT 설정을 바꿀 필요가 없어요.
+- 서버가 꺼져 있었다면 설치 폴더에서 `uv run dot.py`로 다시 켜세요. Funnel도 다시 열고, 승인 비밀번호와 비밀 경로는 그대로라서 ChatGPT 설정을 바꿀 필요가 없어요.
