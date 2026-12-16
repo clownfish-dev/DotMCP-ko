@@ -604,7 +604,8 @@ async def deliver_event_webhooks(
         "message_id": str(data.get("message_id", "")),
         "subject": str(data.get("subject", "")),
         "channel": str(data.get("channel", "default")),
-        "sender": str(data.get("sender", "gemini")),
+        # Everything on this channel comes from the account owner (local orchestrator or the owner's /chat page).
+        "sender": {"gemini": "owner", "user": "owner"}.get(str(data.get("sender", "gemini")), str(data.get("sender", "owner"))),
         "body": body_str,
         "created_at": str(data.get("created_at", iso_utc(now_ts()))),
     }
