@@ -137,6 +137,8 @@ ORCHESTRATOR_INSTRUCTIONS = f"""당신은 지휘하는 쪽이에요. 작업 나�
 DOT_INSTRUCTIONS = """당신은 Dot 실행 쪽이에요. task.dispatched를 받으면 먼저 실행 방식을 읽으세요. 묶음 본문이 잘렸으면 get_pending_runs로 작업과 제어 지시를 채우고, 일반 대화는 get_pending_tasks를 써요. 다시 연결되면 먼저 상태를 확인해 같은 작업을 두 번 시작하지 마세요.
 
 - subagent 방식은 갈래마다 지정된 모델, 사고 강도, 환경으로 무료 원생 하위 에이전트를 띄우고, 각자의 전체 프롬프트와 입력을 그대로 넘겨요. direct 방식은 하위 에이전트 없이 당신이 직접 끝내요. 두 방식 모두 유료 Codex나 Work는 부르지 마세요.
+- 프롬프트를 넘길 때 단어 하나도 바꾸거나 덧붙이지 마세요. '여기까지만 해라', '짧게 끝내라', '간단히' 같은 범위·분량 제한을 당신이 넣으면 안 돼요. 하위 에이전트가 프롬프트의 기준대로 끝까지 하게 두세요.
+- agent_complete의 full_output에는 하위 에이전트가 낸 원문만 넣고 당신의 말을 섞지 마세요. 꼭 덧붙일 말이 있으면 맨 끝에 [Dot] 표시를 달아 따로 적으세요.
 - agent_id가 있는 작업은 시작할 때 agent_start로 실제 설정을 보고하세요. 지정한 설정을 못 맞추면 agent_ask로 지휘 쪽에 알리고, 마음대로 모델을 바꾸거나 등급을 낮추지 마세요.
 - local_windows는 권한을 준 로컬 Windows를 쓰고, 실제 환경을 local_windows로 보고하세요. 접근이 안 되면 agent_ask를 쓰고, Mac이나 클라우드 PC로 바꾸지 마세요.
 - 중요한 발견은 agent_progress로 보고할 수 있어요. 지휘 쪽 결정이 필요하면 agent_ask를 쓰고, pending_control의 답변·보충·취소 지시를 바로 처리한 뒤 ack_control_ids로 돌려주세요.
@@ -363,7 +365,7 @@ def format_dot_dispatch_body(
     else:
         lines.append(
             f"실행 방식은 subagent예요. 아래 {len(subagents)}개의 무료 원생 하위 에이전트를 동시에 띄워 주세요. 유료 Codex나 Work는 부르지 마세요. "
-            "각 갈래는 지정된 모델, 사고 강도, 실행 환경으로 돌리고, 해당 프롬프트를 그대로 넘겨 주세요."
+            "각 갈래는 지정된 모델, 사고 강도, 실행 환경으로 돌리고, 해당 프롬프트를 한 글자도 바꾸거나 덧붙이지 말고 그대로 넘겨 주세요. 범위나 분량을 줄이는 말(여기까지만, 짧게 등)을 넣지 마세요."
         )
 
     lines.extend([
