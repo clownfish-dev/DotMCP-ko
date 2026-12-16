@@ -391,7 +391,14 @@ def make_chat_cookie() -> str:
     return f"{exp}.{sig}"
 
 
+CHAT_NO_LOGIN = os.environ.get("DOT_CHAT_NO_LOGIN", "").strip() == "1"
+
+
 def verify_chat_cookie(request: Request) -> bool:
+    # /chat is only served on the local port (127.0.0.1:18787, or a tailnet-only `tailscale serve` in front of it),
+    # never on the public Funnel port, so the owner may turn the login off with DOT_CHAT_NO_LOGIN=1.
+    if CHAT_NO_LOGIN and request.scope.get("server", ("", 0))[1] == 18787:
+        return True
     val = request.cookies.get("dot_chat_sess", "")
     if "." not in val:
         return False
